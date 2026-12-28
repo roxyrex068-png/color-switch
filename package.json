@@ -1,0 +1,27 @@
+{
+  "name": "color-switch",
+  "version": "1.0.0",
+  "description": "Color switch - HTML5 timing-based arcade game",
+  "main": "main.js",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "keywords": [
+    "html5",
+    "game",
+    "phaser",
+    "timing",
+    "arcade"
+  ],
+  "author": "Claude Code",
+  "license": "ISC",
+  "dependencies": {
+    "phaser": "^3.90.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.4"
+  }
+}

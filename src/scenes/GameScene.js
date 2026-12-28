@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
 window.Phaser = Phaser;
 
-import { COLORS, NEON_COLORS } from '../../../../shared/config/gameConfig.js';
-import { Utils } from '../../../../shared/utils/Utils.js';
-import { SoundManager } from '../../../../shared/utils/SoundManager.js';
+import { COLORS, NEON_COLORS } from '@shared/config/gameConfig.js';
+import { Utils } from '@shared/utils/Utils.js';
+import { SoundManager } from '@shared/utils/SoundManager.js';
 
 const COLORS_ARRAY = [NEON_COLORS.NEON_PINK, NEON_COLORS.NEON_BLUE, NEON_COLORS.NEON_GREEN, NEON_COLORS.NEON_YELLOW];
 

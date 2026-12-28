@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
 window.Phaser = Phaser;
 
-import { COLORS, NEON_COLORS } from '../../../../shared/config/gameConfig.js';
-import { Utils } from '../../../../shared/utils/Utils.js';
-import { SoundManager } from '../../../../shared/utils/SoundManager.js';
+import { COLORS, NEON_COLORS } from '@shared/config/gameConfig.js';
+import { Utils } from '@shared/utils/Utils.js';
+import { SoundManager } from '@shared/utils/SoundManager.js';
 
 export class MenuScene extends Phaser.Scene {
     constructor() { super({ key: 'MenuScene' }); }

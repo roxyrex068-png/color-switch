@@ -31,31 +31,44 @@ export class GameScene extends Phaser.Scene {
             fontSize: '20px', fill: '#ffffff', fontFamily: 'Arial, sans-serif'
         }).setOrigin(1, 0);
 
-        // Ball
-        this.ball = this.add.circle(this.cameras.main.centerX, this.cameras.main.height / 2, 14, COLORS_ARRAY[0]);
+        // Ball - start higher with grace period
+        this.ball = this.add.circle(this.cameras.main.centerX, this.cameras.main.height / 2 - 60, 14, COLORS_ARRAY[0]);
         this.physics.add.existing(this.ball);
         this.ball.body.setCollideWorldBounds(true);
-        this.ball.body.setGravityY(600);
+        this.ball.body.setGravityY(350);  // Reduced from 600
         this.ball.body.allowRotation = false;
         this.ballColor = 0;
         this.ball.setFillStyle(COLORS_ARRAY[this.ballColor]);
         this.updateColorText();
 
         this.obstacles = this.add.group();
+        this.graceTimer = 120;  // ~2 seconds grace at start (120 frames at 60fps)
+
+        // Ready text
+        this.readyText = this.add.text(this.cameras.main.centerX, this.cameras.main.centerY - 80, 'GET READY', {
+            fontSize: '48px', fill: NEON_COLORS.NEON_GREEN, fontFamily: 'Arial Black, sans-serif'
+        }).setOrigin(0.5);
+        this.tweens.add({
+            targets: this.readyText,
+            alpha: { from: 1, to: 0 },
+            duration: 2000,
+            ease: 'Power2',
+            delay: 500
+        });
 
         // Input
         this.input.keyboard.on('keydown-SPACE', this.jump, this);
         this.input.keyboard.on('keydown-UP', this.jump, this);
         this.input.on('pointerdown', this.jump, this);
 
-        this.time.addEvent({ delay: 1000, loop: true, callback: this.spawnObstacle, callbackScope: this });
+        this.time.addEvent({ delay: 900, loop: true, callback: this.spawnObstacle, callbackScope: this });
         this.time.addEvent({ delay: 16, loop: true, callback: this.updateGame, callbackScope: this });
     }
 
     jump() {
         if (this.gameOver || this.jumpCooldown > 0) return;
-        this.jumpCooldown = 10;
-        this.ball.body.setVelocityY(-320);
+        this.jumpCooldown = 8;
+        this.ball.body.setVelocityY(-420);  // Increased from -320
         this.soundManager.playJumpSound();
     }
 
@@ -101,6 +114,8 @@ export class GameScene extends Phaser.Scene {
     updateGame() {
         if (this.gameOver) return;
         if (this.jumpCooldown > 0) this.jumpCooldown--;
+        const inGrace = this.graceTimer > 0;
+        if (inGrace) this.graceTimer--;
 
         // Ball wraps color? No. Update ball text based on velocity direction visual
 
@@ -116,58 +131,60 @@ export class GameScene extends Phaser.Scene {
             }
         });
 
-        // Collision: ball vs obstacle
-        this.obstacles.getChildren().forEach(ob => {
-            if (ob.type === 0) {
-                // Line barrier - check if ball crosses at gap
-                const ballX = this.ball.x;
-                const ballY = this.ball.y;
-                const lineY = ob.y;
-                const gapX = ob.gapX;
-                const gapW = ob.gapWidth;
-                const atLine = Math.abs(ballY - lineY) < 16;
-                if (atLine) {
-                    const inGap = ballX > gapX && ballX < gapX + gapW;
-                    // Ball color must match line color if crossing outside gap
-                    if (!inGap && COLORS_ARRAY[this.ballColor] !== ob.color) {
-                        this.die();
-                    }
-                    // Passing through gap scores
-                    if (inGap && this.ball.body.velocity.y > 0) {
-                        ob.destroy();
-                        this.score += 5;
-                        this.scoreText.setText(`Score: ${this.score}`);
-                    }
-                }
-            } else if (ob.type === 1) {
-                // Rotating line - distance check
-                const d = Phaser.Math.Distance.Between(this.ball.x, this.ball.y, ob.x, ob.y);
-                if (d < 120) {
-                    // Approximate: if ball touches line area and color mismatch
-                    const angle = Math.atan2(this.ball.y - ob.y, this.ball.x - ob.x);
-                    const lineAngle = ob.rotation;
-                    const diff = Math.abs(((angle - lineAngle + Math.PI) % (2 * Math.PI)) - Math.PI);
-                    if (diff < 0.3 || diff > Math.PI - 0.3) {
-                        if (COLORS_ARRAY[this.ballColor] !== ob.color) {
+        // Collision: ball vs obstacle (skip during grace)
+        if (!inGrace) {
+            this.obstacles.getChildren().forEach(ob => {
+                if (ob.type === 0) {
+                    // Line barrier - check if ball crosses at gap
+                    const ballX = this.ball.x;
+                    const ballY = this.ball.y;
+                    const lineY = ob.y;
+                    const gapX = ob.gapX;
+                    const gapW = ob.gapWidth;
+                    const atLine = Math.abs(ballY - lineY) < 16;
+                    if (atLine) {
+                        const inGap = ballX > gapX && ballX < gapX + gapW;
+                        // Ball color must match line color if crossing outside gap
+                        if (!inGap && COLORS_ARRAY[this.ballColor] !== ob.color) {
                             this.die();
                         }
+                        // Passing through gap scores
+                        if (inGap && this.ball.body.velocity.y > 0) {
+                            ob.destroy();
+                            this.score += 5;
+                            this.scoreText.setText(`Score: ${this.score}`);
+                        }
+                    }
+                } else if (ob.type === 1) {
+                    // Rotating line - distance check
+                    const d = Phaser.Math.Distance.Between(this.ball.x, this.ball.y, ob.x, ob.y);
+                    if (d < 120) {
+                        // Approximate: if ball touches line area and color mismatch
+                        const angle = Math.atan2(this.ball.y - ob.y, this.ball.x - ob.x);
+                        const lineAngle = ob.rotation;
+                        const diff = Math.abs(((angle - lineAngle + Math.PI) % (2 * Math.PI)) - Math.PI);
+                        if (diff < 0.3 || diff > Math.PI - 0.3) {
+                            if (COLORS_ARRAY[this.ballColor] !== ob.color) {
+                                this.die();
+                            }
+                        }
+                    }
+                } else if (ob.type === 2) {
+                    // Color switcher circle
+                    const d = Phaser.Math.Distance.Between(this.ball.x, this.ball.y, ob.x, ob.y);
+                    if (d < 74 && this.ball.body.velocity.y > 0) {
+                        ob.destroy();
+                        this.ballColor = COLORS_ARRAY.indexOf(ob.switchColor);
+                        this.ball.setFillStyle(ob.switchColor);
+                        this.updateColorText();
+                        this.soundManager.playCollectSound();
                     }
                 }
-            } else if (ob.type === 2) {
-                // Color switcher circle
-                const d = Phaser.Math.Distance.Between(this.ball.x, this.ball.y, ob.x, ob.y);
-                if (d < 74 && this.ball.body.velocity.y > 0) {
-                    ob.destroy();
-                    this.ballColor = COLORS_ARRAY.indexOf(ob.switchColor);
-                    this.ball.setFillStyle(ob.switchColor);
-                    this.updateColorText();
-                    this.soundManager.playCollectSound();
-                }
-            }
-        });
+            });
+        }
 
-        // Ball bottom
-        if (this.ball.y > this.cameras.main.height) this.die();
+        // Ball bottom - only die after grace period
+        if (this.graceTimer <= 0 && this.ball.y > this.cameras.main.height + 20) this.die();
     }
 
     updateColorText() {

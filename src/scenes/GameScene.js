@@ -17,6 +17,7 @@ export class GameScene extends Phaser.Scene {
         this.score = 0;
         this.gameOver = false;
         this.jumpCooldown = 0;
+        this.paused = false;
     }
 
     create() {
@@ -60,6 +61,9 @@ export class GameScene extends Phaser.Scene {
         this.input.keyboard.on('keydown-SPACE', this.jump, this);
         this.input.keyboard.on('keydown-UP', this.jump, this);
         this.input.on('pointerdown', this.jump, this);
+
+        // Pause menu (ESC)
+        this.input.keyboard.on('keydown-ESC', this.togglePause, this);
 
         this.time.addEvent({ delay: 900, loop: true, callback: this.spawnObstacle, callbackScope: this });
         this.time.addEvent({ delay: 16, loop: true, callback: this.updateGame, callbackScope: this });
@@ -112,7 +116,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     updateGame() {
-        if (this.gameOver) return;
+        if (this.gameOver || this.paused) return;
         if (this.jumpCooldown > 0) this.jumpCooldown--;
         const inGrace = this.graceTimer > 0;
         if (inGrace) this.graceTimer--;
@@ -153,6 +157,7 @@ export class GameScene extends Phaser.Scene {
                             ob.destroy();
                             this.score += 5;
                             this.scoreText.setText(`Score: ${this.score}`);
+                            this.createParticles(this.ball.x, this.ball.y, COLORS_ARRAY[this.ballColor]);
                         }
                     }
                 } else if (ob.type === 1) {
@@ -178,6 +183,8 @@ export class GameScene extends Phaser.Scene {
                         this.ball.setFillStyle(ob.switchColor);
                         this.updateColorText();
                         this.soundManager.playCollectSound();
+                        this.createParticles(ob.x, ob.y, ob.switchColor);
+                        this.cameras.main.shake(80, 0.01);
                     }
                 }
             });
@@ -193,8 +200,42 @@ export class GameScene extends Phaser.Scene {
         this.colorText.setFill(COLORS_ARRAY[this.ballColor]);
     }
 
+    togglePause() {
+        if (this.gameOver) return;
+        this.paused = !this.paused;
+
+        if (this.paused) {
+            this.pauseText = this.add.text(
+                this.cameras.main.centerX,
+                this.cameras.main.centerY,
+                'PAUSED\nPress ESC to resume',
+                { fontSize: '28px', fill: NEON_COLORS.NEON_YELLOW, fontFamily: 'Arial Black, sans-serif', align: 'center', stroke: '#000000', strokeThickness: 3 }
+            ).setOrigin(0.5).setDepth(101);
+            this.pauseOverlay = this.add.rectangle(0, 0, this.cameras.main.width, this.cameras.main.height, 0x000000, 0.5).setOrigin(0).setDepth(100);
+        } else {
+            if (this.pauseText) this.pauseText.destroy();
+            if (this.pauseOverlay) this.pauseOverlay.destroy();
+        }
+    }
+
+    createParticles(x, y, color) {
+        const particles = this.add.particles(x, y, {
+            lifespan: 400,
+            quantity: 12,
+            color: color,
+            alpha: { start: 1, end: 0 },
+            scale: { start: 0.4, end: 0 },
+            speed: { min: 40, max: 150 },
+            angle: { min: 0, max: 360 },
+            blendMode: 'ADD'
+        });
+        this.time.addEvent({ delay: 400, callback: () => particles.destroy() });
+    }
+
     die() {
         this.gameOver = true;
+        this.cameras.main.shake(300, 0.03);
+        this.createParticles(this.ball.x, this.ball.y, COLORS_ARRAY[this.ballColor]);
         const highScore = this.registry.get('highScore') || 0;
         if (this.score > highScore) this.registry.set('highScore', this.score);
         this.soundManager.playGameOverSound();
